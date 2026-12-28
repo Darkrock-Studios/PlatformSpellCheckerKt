@@ -10,7 +10,7 @@ A Kotlin Multiplatform project demonstrating platform-specific spell checking fu
 - **Architecture**: MVVM (Model-View-ViewModel)
 - **State Management**: StateFlow
 - **Dependency Injection**: Koin (Multiplatform)
-- **Platforms**: Android, Desktop (JVM)
+- **Platforms**: Android, iOS, Desktop (JVM), Desktop (Kotlin/Native: `macosArm64`, `linuxX64`, `linuxArm64`, `mingwX64`)
 
 ## Project Structure
 
@@ -21,7 +21,13 @@ PlatformSpellChecker/
 │   └── src/
 │       ├── commonMain/            # Expect declarations
 │       ├── androidMain/           # Android actual implementation
-│       └── desktopMain/           # Desktop actual implementation (stubbed)
+│       ├── iosMain/               # iOS actual implementation
+│       ├── sharedDesktopMain/     # Desktop actuals shared by the JVM and Kotlin/Native
+│       ├── desktopMain/           # JVM desktop backends (JNA)
+│       ├── nativeDesktopMain/     # Shared by the native desktop backends below
+│       ├── macosMain/             # NSSpellChecker
+│       ├── linuxMain/             # Hunspell, loaded with dlopen
+│       └── mingwMain/             # ISpellChecker COM API
 │
 ├── exampleApp/                    # Compose Multiplatform example (KMP library + desktop app)
 │   ├── build.gradle.kts
@@ -70,10 +76,11 @@ A Kotlin Multiplatform library providing spell checking functionality.
   - Tracks concurrent operations with cookies and ConcurrentHashMap
   - Supports both word-level and sentence-level spell checking
 
-#### Desktop Implementation (`desktopMain`)
-- **PlatformSpellChecker.desktop.kt** - Stubbed implementation
-  - Returns placeholder messages
-  - Ready for future implementation (Hunspell, LanguageTool, etc.)
+#### Desktop Implementation (`sharedDesktopMain`)
+- **PlatformSpellChecker.sharedDesktop.kt** - Actual implementation for the JVM and Kotlin/Native,
+  delegating to a `NativeSpellChecker` from `NativeSpellCheckerFactory`
+- Backends: NSSpellChecker on macOS, Hunspell on Linux, `ISpellChecker` on Windows. The JVM ones in
+  `desktopMain` use JNA; the native ones use the Kotlin/Native platform libraries, without cinterop
 
 ### exampleApp (Compose Multiplatform App)
 

@@ -5,8 +5,8 @@ package com.darkrockstudios.libs.platformspellchecker.native
  *
  * Implementations:
  * - Windows: Uses the Windows Spell Checking API (Windows 8+)
- * - macOS: Will use NSSpellChecker (to be implemented)
- * - Linux: Will use Hunspell or similar (to be implemented)
+ * - macOS: Uses NSSpellChecker
+ * - Linux: Uses Hunspell
  */
 interface NativeSpellChecker : AutoCloseable {
 

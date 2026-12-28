@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   build-and-test:
@@ -15,10 +16,13 @@ jobs:
         include:
           - os: ubuntu-latest
             name: Linux
+            native-test: linuxX64Test
           - os: macos-latest
             name: macOS
+            native-test: macosArm64Test
           - os: windows-latest
             name: Windows
+            native-test: mingwX64Test
 
     runs-on: ${{ matrix.os }}
     name: Test on ${{ matrix.name }}
@@ -51,13 +55,52 @@ jobs:
       - name: Build library
         run: ./gradlew :PlatformSpellChecker:assemble --no-daemon --stacktrace
 
-      - name: Run desktop tests
+      - name: Run JVM desktop tests
         run: ./gradlew :PlatformSpellChecker:desktopTest --no-daemon --stacktrace
+
+      - name: Run native tests
+        if: '!cancelled()'
+        run: ./gradlew :PlatformSpellChecker:${{ matrix.native-test }} --no-daemon --stacktrace
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: test-results-${{ matrix.name }}
-          path: PlatformSpellChecker/build/reports/tests/desktopTest/
+          path: PlatformSpellChecker/build/reports/tests/
           retention-days: 7
+
+      # Kotlin/Native has no Linux arm64 host, so its tests are built here and run by the job below.
+      - name: Build Linux arm64 tests
+        if: matrix.os == 'ubuntu-latest'
+        run: ./gradlew :PlatformSpellChecker:linkDebugTestLinuxArm64 --no-daemon --stacktrace
+
+      - name: Upload Linux arm64 tests
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v6
+        with:
+          name: linux-arm64-tests
+          path: PlatformSpellChecker/build/bin/linuxArm64/debugTest/test.kexe
+          retention-days: 1
+
+  test-linux-arm64:
+    needs: build-and-test
+    if: '!cancelled()'
+    runs-on: ubuntu-24.04-arm
+    name: Test on Linux arm64
+
+    steps:
+      - name: Install Hunspell
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libhunspell-1.7-0 hunspell-en-us
+
+      - name: Download tests
+        uses: actions/download-artifact@v7
+        with:
+          name: linux-arm64-tests
+
+      - name: Run native tests
+        run: |
+          chmod +x test.kexe
+          ./test.kexe

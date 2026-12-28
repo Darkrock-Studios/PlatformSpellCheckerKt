@@ -75,6 +75,9 @@ native learn API and falls back to `AppLocal`.
 | JVM — Windows | `ISpellChecker` (Win32 COM) |
 | JVM — macOS | `NSSpellChecker` (partial) |
 | JVM — Linux | Hunspell, if installed |
+| Kotlin/Native: Windows (`mingwX64`) | `ISpellChecker` (Win32 COM) |
+| Kotlin/Native: macOS (`macosArm64`) | `NSSpellChecker` |
+| Kotlin/Native: Linux (`linuxX64`, `linuxArm64`) | Hunspell, if installed |
 
 # Package com.darkrockstudios.libs.platformspellchecker
 
@@ -83,8 +86,8 @@ The public API: `PlatformSpellCheckerFactory`, `PlatformSpellChecker`, the `Word
 
 # Package com.darkrockstudios.libs.platformspellchecker.native
 
-Desktop (JVM) backend abstraction: `NativeSpellChecker` and `NativeSpellCheckerFactory`, which pick a
-Windows, macOS, or Linux implementation at runtime. Most consumers use the common API above instead.
+Desktop backend abstraction: `NativeSpellChecker`, and on the JVM `NativeSpellCheckerFactory`, which
+picks a Windows, macOS, or Linux implementation at runtime. Most consumers use the common API above instead.
 
 # Package com.darkrockstudios.libs.platformspellchecker.windows
 

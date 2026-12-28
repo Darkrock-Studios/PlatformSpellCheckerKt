@@ -6,7 +6,7 @@
 [![API Docs](https://img.shields.io/badge/docs-API_reference-blue.svg)](https://darkrock-studios.github.io/PlatformSpellCheckerKt/)
 
 [![KMP](https://img.shields.io/badge/platforms:-blue.svg?logo=kotlin)](http://kotlinlang.org)
-![badge-jvm] ![badge-android] ![badge-ios]
+![badge-jvm] ![badge-android] ![badge-ios] ![badge-macos] ![badge-linux] ![badge-windows]
 
 
 This Kotlin Multiplatform library wraps the OS's native spell checker
@@ -89,24 +89,17 @@ within the operation timeout, or returns something malformed, the check degrades
 "correctly spelled" rather than throwing. This keeps a flaky system service from crashing
 your app, but it also means a broken provider looks exactly like a document with no typos.
 
-Every one of those paths logs a warning through [Napier](https://github.com/AAkira/Napier),
-which discards logs until a base is installed. Install one during startup or you will get no
-warning at all:
-
-```kotlin
-import io.github.aakira.napier.DebugAntilog
-import io.github.aakira.napier.Napier
-
-Napier.base(DebugAntilog())
-```
+Every one of those paths logs a warning or an error through [Kermit](https://github.com/touchlab/Kermit)
+under the tag `PlatformSpellChecker`. Kermit writes to the platform's log by default, so there is
+nothing to install; configure its global `Logger` to redirect or silence it. The text being checked
+is never logged.
 
 Worth knowing when something reports no spelling errors for anything: Android emulator images
 often have a spell checker service that binds but never responds, so every check hits the
-timeout. With logging installed that shows up as:
+timeout. That shows up as:
 
 ```
-W PlatformSpellChecker$checkWord: checkWord('boooks') timed out after 3s
-  — spell-checker provider did not respond
+W PlatformSpellChecker: checkWord (6 chars) timed out after 3s: spell-checker provider did not respond
 ```
 
 Test on a physical device before concluding the library is at fault.
@@ -120,7 +113,9 @@ Test on a physical device before concluding the library is at fault.
 | JVM - Windows | ✅         | Wraps the Win32 API COM Object for `ISpellCheckerFactory` for full featured support.                                                                                                                                                                                                                                                                                   |
 | JVM - Linux   | ✅         | Linux has no native spell checker API, so this library looks to see if `hunspell` is installed, and uses it, otherwise it reports Spell Checking is not supported. Single word spell checking is a first class citizen, but sentence level correct is really just decomposing the sentence into individual single word checks, so is not as robust as other platforms. Dictionaries are looked up in the directories listed in `DICPATH` (colon separated), then in the standard system paths. |
 | JVM - macOS   | ⚠️        | Wraps `NSSpellChecker` for partial support.<br/>**Known issues:**<br/>• There is an issue with JNA calling into certain platform APIs, so sentence level correct is hacked together right now.<br>• MacOS has a bit of a weird spell checker, the words it considers "correct" are not always what I would expect, but who am I to question the wisdom of Tim Apple.   |
-| K/N - Winx86  | ❓         | Support is certainly possible, but there aren't any examples I've found for binding COM objects in K/N, so would take some exploration.                                                                                                                                                                                                                                |
+| K/N - macOS (`macosArm64`) | ✅ | Wraps `NSSpellChecker` for full featured support. |
+| K/N - Linux (`linuxX64`, `linuxArm64`) | ✅ | Same behaviour as JVM - Linux. `hunspell` is loaded at run time, so your app needs no `-dev` package to link and still starts where it isn't installed. |
+| K/N - Windows (`mingwX64`) | ✅ | Wraps the Win32 API COM Object for `ISpellCheckerFactory` for full featured support. |
 | WASM-JS       | ❌         | Can't work I don't think because there is no standard browser spell checker API as far as I have found.                                                                                                                                                                                                                                                                |
 
 
