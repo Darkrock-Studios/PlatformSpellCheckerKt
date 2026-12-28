@@ -10,13 +10,13 @@ import platform.windows.GetProcAddress
 import platform.windows.LoadLibraryW
 
 /**
- * The COM runtime, resolved at run time: `platform.windows` declares these functions without
- * linking ole32, so calling them would force a linker option on every app using this library.
+ * The COM runtime, resolved at run time: `platform.windows` does not link ole32, so
+ * calling its declarations would force a linker option on every app using this library.
  */
 internal object Ole32 {
 	private val library = LoadLibraryW("ole32.dll")
 
-	val coInitializeEx: CPointer<CFunction<(COpaquePointer?, UInt) -> Int>> = symbol("CoInitializeEx")
+	val coIncrementMtaUsage: CPointer<CFunction<(CPointer<COpaquePointerVar>) -> Int>> = symbol("CoIncrementMTAUsage")
 	val coCreateInstance: CPointer<CFunction<(CPointer<GUID>, COpaquePointer?, UInt, CPointer<GUID>, CPointer<COpaquePointerVar>) -> Int>> =
 		symbol("CoCreateInstance")
 	val coTaskMemFree: CPointer<CFunction<(COpaquePointer?) -> Unit>> = symbol("CoTaskMemFree")

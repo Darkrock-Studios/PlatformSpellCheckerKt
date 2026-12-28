@@ -93,9 +93,12 @@ internal class SpellCheckerFactory private constructor(self: COpaquePointer) : C
 		private const val CLSID = "{7AB36653-1796-484B-BDFA-E74F1DB7C1DC}"
 		private const val IID = "{8E018A9D-2415-4677-BF08-794EA61F94BB}"
 
-		/** COM must be initialized. */
+		/** Must be called on a thread that has not initialized COM as single threaded. */
 		fun create(): SpellCheckerFactory = memScoped {
 			val out = alloc<COpaquePointerVar>()
+			// Keeps a multithreaded apartment alive for the process, which every thread that has not
+			// initialized COM itself belongs to. The cookie would only be needed to release it.
+			succeed(Ole32.coIncrementMtaUsage(out.ptr))
 			succeed(
 				Ole32.coCreateInstance(guid(CLSID).ptr, null, CLSCTX_INPROC_SERVER.toUInt(), guid(IID).ptr, out.ptr)
 			)

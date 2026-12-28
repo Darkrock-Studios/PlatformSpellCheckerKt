@@ -5,7 +5,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 // Dispatchers.IO does not resolve in a source set shared by the JVM and Kotlin/Native.
 internal expect val spellCheckDispatcher: CoroutineDispatcher
 
-internal expect fun systemLocale(): SpLocale
+/** The language of the user interface, or null if unknown. */
+internal expect fun systemLocale(): SpLocale?
 
 internal fun SpLocale.toLanguageTag(): String =
 	if (country.isNullOrBlank()) language else "$language-$country"

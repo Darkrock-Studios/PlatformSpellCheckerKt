@@ -1,5 +1,6 @@
 package com.darkrockstudios.libs.platformspellchecker.native
 
+import com.darkrockstudios.libs.platformspellchecker.parseLanguageTag
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.useContents
@@ -75,12 +76,12 @@ internal class MacOSSpellChecker private constructor(
 	override fun close() = document.close()
 
 	companion object {
-		private val shared: NSSpellChecker by lazy {
-			NSSpellChecker.sharedSpellChecker().also {
-				// The first request of a process can time out against a cold spell server and
-				// report no misspelling.
-				it.checkSpellingOfString("warmup", startingAt = 0)
-			}
+		private val shared: NSSpellChecker get() = NSSpellChecker.sharedSpellChecker()
+
+		// The first request of a process can time out against a cold spell server and report no
+		// misspelling.
+		private val warmUp by lazy<Unit> {
+			pooled { shared.checkSpellingOfString("warmup", startingAt = 0) }
 		}
 
 		fun availableLanguages(): List<String> = pooled {
@@ -88,16 +89,20 @@ internal class MacOSSpellChecker private constructor(
 		}
 
 		fun isLanguageSupported(languageTag: String): Boolean {
-			val language = languageTag.substringBefore('-')
-			return availableLanguages().any { it.substringBefore('_').substringBefore('-') == language }
+			val language = parseLanguageTag(languageTag)?.language ?: return false
+			return availableLanguages().any { parseLanguageTag(it)?.language == language }
 		}
 
 		fun create(languageTag: String): MacOSSpellChecker {
+			warmUp
 			val candidates = listOf(languageTag, languageTag.replace('-', '_'))
 			return MacOSSpellChecker(languageTag, availableLanguages().firstOrNull { it in candidates })
 		}
 
-		fun createDefault() = MacOSSpellChecker(pooled { shared.language() }, language = null)
+		fun createDefault(): MacOSSpellChecker {
+			warmUp
+			return MacOSSpellChecker(pooled { shared.language() }, language = null)
+		}
 
 		/** Coroutine worker threads never drain their autorelease pool. */
 		@OptIn(BetaInteropApi::class)

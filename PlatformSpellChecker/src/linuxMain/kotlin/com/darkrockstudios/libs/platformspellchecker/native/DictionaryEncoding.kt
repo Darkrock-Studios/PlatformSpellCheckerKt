@@ -8,7 +8,6 @@ import kotlinx.cinterop.ULongVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
-import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.readBytes
@@ -18,6 +17,7 @@ import kotlinx.cinterop.value
 import platform.iconv.iconv
 import platform.iconv.iconv_close
 import platform.iconv.iconv_open
+import platform.posix.strlen
 
 /**
  * Converts words to and from the encoding a dictionary declares, since Hunspell exchanges raw
@@ -37,9 +37,7 @@ internal class DictionaryEncoding private constructor(
 	}
 
 	fun decode(word: CString): String? {
-		var length = 0
-		while (word[length] != 0.toByte()) length++
-		val bytes = word.readBytes(length)
+		val bytes = word.readBytes(strlen(word).toInt())
 		return (if (decoder == null) bytes else convert(decoder, bytes))?.decodeToString()
 	}
 

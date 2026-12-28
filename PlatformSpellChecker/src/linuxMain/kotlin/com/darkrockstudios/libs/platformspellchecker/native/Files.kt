@@ -53,17 +53,22 @@ internal fun createDirectories(path: String) {
 	}
 }
 
-internal fun readLines(path: String): List<String> = withFile(path, "r") { file ->
-	val chunk = ByteArray(8192)
-	var bytes = ByteArray(0)
-	chunk.usePinned { pinned ->
-		while (true) {
-			val count = fread(pinned.addressOf(0), 1u, chunk.size.convert(), file).toInt()
-			if (count == 0) break
-			bytes += chunk.copyOf(count)
+internal fun readLines(path: String): List<String> {
+	val file = open(path, "r")
+	try {
+		val chunk = ByteArray(8192)
+		var bytes = ByteArray(0)
+		chunk.usePinned { pinned ->
+			while (true) {
+				val count = fread(pinned.addressOf(0), 1u, chunk.size.convert(), file).toInt()
+				if (count == 0) break
+				bytes += chunk.copyOf(count)
+			}
 		}
+		return bytes.decodeToString().lines()
+	} finally {
+		fclose(file)
 	}
-	bytes.decodeToString().lines()
 }
 
 internal fun appendText(path: String, text: String) = write(path, "a", text)
@@ -77,7 +82,7 @@ internal fun replaceText(path: String, text: String) {
 
 private fun write(path: String, mode: String, text: String) {
 	val bytes = text.encodeToByteArray()
-	val file = fopen(path, mode) ?: throw FileException("Can't open", path)
+	val file = open(path, mode)
 	val written = if (bytes.isEmpty()) 0 else bytes.usePinned {
 		fwrite(it.addressOf(0), 1u, bytes.size.convert(), file).toInt()
 	}
@@ -86,11 +91,5 @@ private fun write(path: String, mode: String, text: String) {
 	if (written != bytes.size || !closed) throw FileException("Can't write", path)
 }
 
-private inline fun <T> withFile(path: String, mode: String, block: (CPointer<FILE>) -> T): T {
-	val file = fopen(path, mode) ?: throw FileException("Can't open", path)
-	try {
-		return block(file)
-	} finally {
-		fclose(file)
-	}
-}
+private fun open(path: String, mode: String): CPointer<FILE> =
+	fopen(path, mode) ?: throw FileException("Can't open", path)

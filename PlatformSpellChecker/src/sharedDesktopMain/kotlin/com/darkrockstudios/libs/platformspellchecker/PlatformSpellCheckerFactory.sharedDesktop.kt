@@ -32,8 +32,8 @@ actual class PlatformSpellCheckerFactory() {
 	actual fun currentSystemLocale(): SpLocale = try {
 		systemLocale()
 	} catch (_: Throwable) {
-		SpLocale("")
-	}
+		null
+	} ?: SpLocale("")
 
 	actual fun availableLocales(): List<SpLocale> {
 		val tags = try {

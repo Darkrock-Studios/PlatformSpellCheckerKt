@@ -1,5 +1,6 @@
 package com.darkrockstudios.libs.platformspellchecker.native
 
+import com.darkrockstudios.libs.platformspellchecker.log
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CFunction
 import kotlinx.cinterop.COpaquePointer
@@ -48,7 +49,9 @@ internal class HunspellLibrary private constructor(private val library: COpaqueP
 
 		/** The installed library, or null if there is none. */
 		val instance: HunspellLibrary? by lazy {
-			LIBRARY_NAMES.firstNotNullOfOrNull { dlopen(it, RTLD_NOW or RTLD_LOCAL) }?.let(::HunspellLibrary)
+			val library = LIBRARY_NAMES.firstNotNullOfOrNull { dlopen(it, RTLD_NOW or RTLD_LOCAL) }
+			if (library == null) log.e("Failed to load Hunspell library")
+			library?.let(::HunspellLibrary)
 		}
 	}
 }

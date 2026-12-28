@@ -4,9 +4,7 @@ import com.darkrockstudios.libs.platformspellchecker.log
 import com.darkrockstudios.libs.platformspellchecker.spellCheckDispatcher
 import com.darkrockstudios.libs.platformspellchecker.systemLocale
 import com.darkrockstudios.libs.platformspellchecker.toLanguageTag
-import kotlinx.cinterop.invoke
 import kotlinx.coroutines.runBlocking
-import platform.windows.COINIT_MULTITHREADED
 
 /** Spell checker backed by the Windows Spell Checking API (Windows 8 and later). */
 internal class WindowsSpellChecker private constructor(
@@ -34,7 +32,6 @@ internal class WindowsSpellChecker private constructor(
 
 	companion object {
 		private val factory: SpellCheckerFactory? by lazy {
-			Ole32.coInitializeEx(null, COINIT_MULTITHREADED)
 			try {
 				SpellCheckerFactory.create()
 			} catch (e: ComException) {
@@ -44,9 +41,8 @@ internal class WindowsSpellChecker private constructor(
 		}
 
 		/**
-		 * Runs [block] on a worker thread. Initializing COM on the caller's thread would fix the
-		 * apartment of what may be the UI thread, which needs a single threaded one. The first
-		 * worker stays alive, which puts every other worker in its multithreaded apartment.
+		 * Runs [block] on a worker thread, which is in COM's multithreaded apartment. The caller may
+		 * be the UI thread, which usually is in a single threaded one.
 		 */
 		private fun <R> withFactory(block: (SpellCheckerFactory) -> R): R? =
 			runBlocking(spellCheckDispatcher) { factory?.let(block) }
@@ -67,6 +63,7 @@ internal class WindowsSpellChecker private constructor(
 			}
 		}
 
-		fun createDefault(): WindowsSpellChecker? = create(systemLocale().toLanguageTag()) ?: create("en-US")
+		fun createDefault(): WindowsSpellChecker? = 
+			systemLocale()?.let { create(it.toLanguageTag()) } ?: create("en-US")
 	}
 }

@@ -109,11 +109,7 @@ internal class LinuxSpellChecker private constructor(
 		private val WORD = Regex("""\b[\p{L}']+\b""")
 
 		fun create(languageTag: String): LinuxSpellChecker? {
-			val library = HunspellLibrary.instance
-			if (library == null) {
-				log.e("Failed to load Hunspell library")
-				return null
-			}
+			val library = HunspellLibrary.instance ?: return null
 			val files = HunspellDictionaries.find(languageTag)
 			if (files == null) {
 				log.e("No dictionary files found for language: $languageTag")
@@ -129,10 +125,11 @@ internal class LinuxSpellChecker private constructor(
 
 		/** Prefers the system's language, then en-US, then whatever is installed. */
 		fun createDefault(): LinuxSpellChecker? {
-			if (HunspellLibrary.instance == null) return create("en-US")
 			val locale = systemLocale()
-			val candidates = listOf(locale.toLanguageTag(), locale.language, "en-US") +
-				HunspellDictionaries.availableLanguages()
+			val candidates = sequence {
+				yieldAll(listOfNotNull(locale?.toLanguageTag(), locale?.language, "en-US"))
+				yieldAll(HunspellDictionaries.availableLanguages())
+			}
 			return candidates.firstOrNull { HunspellDictionaries.find(it) != null }?.let(::create)
 		}
 	}
