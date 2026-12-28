@@ -71,6 +71,15 @@ class LinuxSpellCheckerTest {
 	}
 
 	@Test
+	fun `dictionaries named with a hyphen are found`() {
+		writeDictionary("xx-YY", "UTF-8", "alpha\nbeta\n".encodeToByteArray())
+		setenv("DICPATH", directory, 1)
+
+		assertEquals("$directory/xx-YY.dic", HunspellDictionaries.find("xx-YY")?.words)
+		assertContains(NativeSpellCheckerFactory.supportedLanguages(), "xx-YY")
+	}
+
+	@Test
 	fun `words are converted to the encoding of the dictionary`() {
 		// "schön" and "haus" in ISO 8859-1.
 		writeDictionary("xx_YY", "ISO8859-1", "sch".encodeToByteArray() + 0xF6.toByte() + "n\nhaus\n".encodeToByteArray())
@@ -85,6 +94,22 @@ class LinuxSpellCheckerTest {
 			assertEquals(emptyList(), checker.getSuggestions("привет"))
 			assertTrue(checker.isWordCorrect("schön"))
 			assertEquals(listOf(6), checker.checkText("schön schönn haus").map { it.startIndex })
+		}
+	}
+
+	@Test
+	fun `system words outside the encoding of the dictionary are accepted`() {
+		writeDictionary("xx_YY", "ISO8859-1", "alpha\nbeta\n".encodeToByteArray())
+		setenv("DICPATH", directory, 1)
+
+		assertNotNull(NativeSpellCheckerFactory.create("xx-YY")).use {
+			it.addToDictionary("Łódź")
+			assertTrue(it.isWordCorrect("Łódź"))
+		}
+		assertNotNull(NativeSpellCheckerFactory.create("xx-YY")).use {
+			assertTrue(it.isWordCorrect("Łódź"))
+			it.removeFromDictionary("Łódź")
+			assertFalse(it.isWordCorrect("Łódź"))
 		}
 	}
 

@@ -31,7 +31,7 @@ internal object HunspellDictionaries {
 			files(directory, name)
 				?: files(directory, language)
 				?: listDirectory(directory)
-					.filter { it.startsWith("${language}_") && it.endsWith(".aff") }
+					.filter { it.endsWith(".aff") && it.split('_', '-', '.').first() == language }
 					.firstNotNullOfOrNull { files(directory, it.removeSuffix(".aff")) }
 		}
 	}

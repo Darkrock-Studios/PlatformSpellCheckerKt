@@ -24,7 +24,8 @@ internal class LinuxSpellChecker private constructor(
 ) : NativeSpellChecker {
 
 	private class Hunspell(val handle: COpaquePointer, val encoding: DictionaryEncoding) {
-		val ignoredWords = mutableSetOf<String>()
+		/** Lowercase words accepted without asking Hunspell: ignored ones, and those [encoding] can't represent. */
+		val acceptedWords = mutableSetOf<String>()
 	}
 
 	// Hunspell instances are not thread safe.
@@ -45,7 +46,7 @@ internal class LinuxSpellChecker private constructor(
 	private fun isAcronym(word: String): Boolean = word.all { it.isUpperCase() }
 
 	override fun isWordCorrect(word: String): Boolean = hunspell.use {
-		word.lowercase() in it.ignoredWords || it.call(word, library.spell) != 0
+		word.lowercase() in it.acceptedWords || it.call(word, library.spell) != 0
 	}
 
 	override fun getSuggestions(word: String): List<String> = hunspell.use { hunspell ->
@@ -63,12 +64,13 @@ internal class LinuxSpellChecker private constructor(
 	}
 
 	override fun addToDictionary(word: String): Unit = hunspell.use {
-		it.call(word, library.add)
+		it.add(word)
 		createDirectories(HunspellDictionaries.userDirectory())
 		appendText(userDictionary, "$word\n")
 	}
 
 	override fun removeFromDictionary(word: String): Unit = hunspell.use {
+		it.acceptedWords -= word.lowercase()
 		it.call(word, library.remove)
 		if (!isReadable(userDictionary)) return@use
 		val remaining = readWords().filterNot { entry -> entry.equals(word, ignoreCase = true) }
@@ -76,7 +78,7 @@ internal class LinuxSpellChecker private constructor(
 	}
 
 	override fun ignoreWord(word: String): Unit = hunspell.use {
-		it.ignoredWords += word.lowercase()
+		it.acceptedWords += word.lowercase()
 	}
 
 	override fun close() = hunspell.close()
@@ -84,13 +86,17 @@ internal class LinuxSpellChecker private constructor(
 	private fun loadUserDictionary() {
 		if (!isReadable(userDictionary)) return
 		try {
-			hunspell.use { readWords().forEach { word -> it.call(word, library.add) } }
+			hunspell.use { readWords().forEach { word -> it.add(word) } }
 		} catch (e: FileException) {
 			log.e("Failed to load user dictionary: ${e.message}", e)
 		}
 	}
 
 	private fun readWords(): List<String> = readLines(userDictionary).map { it.trim() }.filter { it.isNotEmpty() }
+
+	private fun Hunspell.add(word: String) {
+		if (encoding.encode(word) == null) acceptedWords += word.lowercase() else call(word, library.add)
+	}
 
 	/** @return 0 if the dictionary's encoding can't represent [word], so it can't contain it either. */
 	private fun Hunspell.call(word: String, function: WordFunction): Int {

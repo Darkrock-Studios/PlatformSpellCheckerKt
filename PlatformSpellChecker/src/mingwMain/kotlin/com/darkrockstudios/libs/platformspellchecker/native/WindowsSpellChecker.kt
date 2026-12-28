@@ -58,8 +58,13 @@ internal class WindowsSpellChecker private constructor(
 		fun supportedLanguages(): List<String> = withFactory { it.supportedLanguages() }.orEmpty()
 
 		fun create(languageTag: String): WindowsSpellChecker? = withFactory { factory ->
-			if (!factory.isSupported(languageTag)) return@withFactory null
-			factory.createSpellChecker(languageTag)?.let { WindowsSpellChecker(languageTag, it) }
+			try {
+				if (!factory.isSupported(languageTag)) return@withFactory null
+				factory.createSpellChecker(languageTag)?.let { WindowsSpellChecker(languageTag, it) }
+			} catch (e: ComException) {
+				log.e("Failed to create a spell checker for '$languageTag': ${e.message}", e)
+				null
+			}
 		}
 
 		fun createDefault(): WindowsSpellChecker? = create(systemLocale().toLanguageTag()) ?: create("en-US")
