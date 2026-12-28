@@ -88,15 +88,21 @@ internal class MacOSSpellChecker private constructor(
 			shared.availableLanguages().filterIsInstance<String>()
 		}
 
-		fun isLanguageSupported(languageTag: String): Boolean {
-			val language = parseLanguageTag(languageTag)?.language ?: return false
-			return availableLanguages().any { parseLanguageTag(it)?.language == language }
+		fun isLanguageSupported(languageTag: String): Boolean = findLanguage(languageTag) != null
+
+		/** Prefers an exact match, then the bare language, then any region of that language. */
+		private fun findLanguage(languageTag: String): String? {
+			val available = availableLanguages()
+			val language = parseLanguageTag(languageTag)?.language ?: return null
+			return available.firstOrNull { it.replace('_', '-') == languageTag }
+				?: available.firstOrNull { it == language }
+				?: available.firstOrNull { parseLanguageTag(it)?.language == language }
 		}
 
-		fun create(languageTag: String): MacOSSpellChecker {
+		fun create(languageTag: String): MacOSSpellChecker? {
+			val language = findLanguage(languageTag) ?: return null
 			warmUp
-			val candidates = listOf(languageTag, languageTag.replace('-', '_'))
-			return MacOSSpellChecker(languageTag, availableLanguages().firstOrNull { it in candidates })
+			return MacOSSpellChecker(languageTag, language)
 		}
 
 		fun createDefault(): MacOSSpellChecker {

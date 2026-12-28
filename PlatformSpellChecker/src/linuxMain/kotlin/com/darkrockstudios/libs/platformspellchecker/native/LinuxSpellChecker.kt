@@ -65,16 +65,19 @@ internal class LinuxSpellChecker private constructor(
 
 	override fun addToDictionary(word: String): Unit = hunspell.use {
 		it.add(word)
-		createDirectories(HunspellDictionaries.userDirectory())
-		appendText(userDictionary, "$word\n")
+		val directory = HunspellDictionaries.userDirectory()
+		createDirectories(directory)
+		withDirectoryLock(directory) { appendText(userDictionary, "$word\n") }
 	}
 
 	override fun removeFromDictionary(word: String): Unit = hunspell.use {
 		it.acceptedWords -= word.lowercase()
 		it.call(word, library.remove)
 		if (!isReadable(userDictionary)) return@use
-		val remaining = readWords().filterNot { entry -> entry.equals(word, ignoreCase = true) }
-		replaceText(userDictionary, remaining.joinToString("") { entry -> "$entry\n" })
+		withDirectoryLock(HunspellDictionaries.userDirectory()) {
+			val remaining = readWords().filterNot { entry -> entry.equals(word, ignoreCase = true) }
+			replaceText(userDictionary, remaining.joinToString("") { entry -> "$entry\n" })
+		}
 	}
 
 	override fun ignoreWord(word: String): Unit = hunspell.use {
@@ -130,7 +133,12 @@ internal class LinuxSpellChecker private constructor(
 				yieldAll(listOfNotNull(locale?.toLanguageTag(), locale?.language, "en-US"))
 				yieldAll(HunspellDictionaries.availableLanguages())
 			}
-			return candidates.firstOrNull { HunspellDictionaries.find(it) != null }?.let(::create)
+			val languageTag = candidates.firstOrNull { HunspellDictionaries.find(it) != null }
+			if (languageTag == null) {
+				log.e("No dictionary files found for any language")
+				return null
+			}
+			return create(languageTag)
 		}
 	}
 }

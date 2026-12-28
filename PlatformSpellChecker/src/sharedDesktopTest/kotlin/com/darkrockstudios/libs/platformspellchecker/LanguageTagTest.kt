@@ -22,6 +22,13 @@ class LanguageTagTest {
 	}
 
 	@Test
+	fun `extensions and private use subtags are not regions`() {
+		assertEquals(SpLocale.EN, parseLanguageTag("en-u-ca-gregory"))
+		assertEquals(SpLocale.EN, parseLanguageTag("en-x-us"))
+		assertEquals(SpLocale.EN_US, parseLanguageTag("en-US-u-ca-gregory"))
+	}
+
+	@Test
 	fun `tags without a language are rejected`() {
 		listOf("", "-US", "C", "und", "12").forEach { assertNull(parseLanguageTag(it), it) }
 	}

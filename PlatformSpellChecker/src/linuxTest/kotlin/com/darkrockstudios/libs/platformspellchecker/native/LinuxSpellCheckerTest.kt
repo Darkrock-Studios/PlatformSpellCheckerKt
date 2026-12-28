@@ -6,6 +6,10 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import platform.posix.fclose
 import platform.posix.fopen
 import platform.posix.fwrite
@@ -72,6 +76,7 @@ class LinuxSpellCheckerTest {
 
 	@Test
 	fun `dictionaries named with a hyphen are found`() {
+		writeDictionary("xx-AA", "UTF-8", "alpha\nbeta\n".encodeToByteArray())
 		writeDictionary("xx-YY", "UTF-8", "alpha\nbeta\n".encodeToByteArray())
 		setenv("DICPATH", directory, 1)
 
@@ -140,6 +145,26 @@ class LinuxSpellCheckerTest {
 	}
 
 	@Test
+	fun `concurrent checkers keep each other's system words`() = runBlocking {
+		val words = List(50) { "xyz" + ('a' + it / 26) + ('a' + it % 26) }
+		withContext(Dispatchers.Default) {
+			words.chunked(10).forEach { chunk ->
+				launch {
+					assertNotNull(NativeSpellCheckerFactory.create("en-US")).use { checker ->
+						chunk.forEach {
+							checker.addToDictionary("$it\u00e9")
+							checker.addToDictionary(it)
+							checker.removeFromDictionary("$it\u00e9")
+						}
+					}
+				}
+			}
+		}
+		val saved = readLines("$directory/.local/share/hunspell/en_US_user.dic").filter { it.isNotEmpty() }
+		assertEquals(words, saved.sorted())
+	}
+
+	@Test
 	fun `text is split into words`() {
 		assertNotNull(NativeSpellCheckerFactory.create("en-US")).use { checker ->
 			fun misspelled(text: String) =
@@ -164,6 +189,8 @@ class LinuxSpellCheckerTest {
 		setenv("LC_MESSAGES", "sr_RS@latin", 1)
 		assertEquals(SpLocale.SR_RS, systemLocale())
 		setenv("LC_ALL", "C.UTF-8", 1)
+		assertEquals(SpLocale.EN, systemLocale())
+		setenv("LC_ALL", "POSIX", 1)
 		assertEquals(SpLocale.EN, systemLocale())
 	}
 

@@ -40,7 +40,8 @@ class NativeDesktopSpellCheckTest {
 
 	@Test
 	fun `the default checker works`() = runTest {
-		factory.createSpellChecker().use { assertIs<CorrectWord>(it.checkWord("test")) }
+		// A missing backend would report every word as correct.
+		factory.createSpellChecker().use { assertIs<MisspelledWord>(it.checkWord("xyzabc")) }
 	}
 
 	@Test

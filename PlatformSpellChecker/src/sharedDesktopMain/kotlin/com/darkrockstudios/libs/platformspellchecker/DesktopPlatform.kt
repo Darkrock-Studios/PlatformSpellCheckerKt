@@ -19,7 +19,8 @@ internal fun parseLanguageTag(tag: String): SpLocale? {
 	val subtags = tag.split('-', '_')
 	val language = subtags.first().lowercase()
 	if (language.length !in 2..8 || !language.all { it in 'a'..'z' } || language == "und") return null
-	val region = subtags.drop(1).firstOrNull { subtag ->
+	// A single character starts an extension or private use section, which has no region.
+	val region = subtags.drop(1).takeWhile { it.length > 1 }.firstOrNull { subtag ->
 		(subtag.length == 2 && subtag.all { it.isLetter() }) || (subtag.length == 3 && subtag.all { it.isDigit() })
 	}
 	return SpLocale(language, region?.uppercase())

@@ -29,6 +29,7 @@ internal object HunspellDictionaries {
 
 		return (searchDirectories() + userDirectory()).firstNotNullOfOrNull { directory ->
 			files(directory, name)
+				?: files(directory, name.replace('_', '-'))
 				?: files(directory, language)
 				?: listDirectory(directory)
 					.filter { it.endsWith(".aff") && it.split('_', '-', '.').first() == language }

@@ -6,13 +6,19 @@ import kotlinx.cinterop.convert
 import kotlinx.cinterop.pointed
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
+import platform.linux.LOCK_EX
+import platform.linux.flock
 import platform.posix.EEXIST
 import platform.posix.FILE
+import platform.posix.O_CLOEXEC
+import platform.posix.O_RDONLY
 import platform.posix.R_OK
 import platform.posix.access
+import platform.posix.close
 import platform.posix.closedir
 import platform.posix.errno
 import platform.posix.fclose
+import platform.posix.ferror
 import platform.posix.fopen
 import platform.posix.fread
 import platform.posix.fwrite
@@ -20,6 +26,7 @@ import platform.posix.getenv
 import platform.posix.getpwuid
 import platform.posix.getuid
 import platform.posix.mkdir
+import platform.posix.open
 import platform.posix.opendir
 import platform.posix.readdir
 import platform.posix.rename
@@ -54,7 +61,7 @@ internal fun createDirectories(path: String) {
 }
 
 internal fun readLines(path: String): List<String> {
-	val file = open(path, "r")
+	val file = openFile(path, "r")
 	try {
 		val chunk = ByteArray(8192)
 		var bytes = ByteArray(0)
@@ -65,6 +72,7 @@ internal fun readLines(path: String): List<String> {
 				bytes += chunk.copyOf(count)
 			}
 		}
+		if (ferror(file) != 0) throw FileException("Can't read", path)
 		return bytes.decodeToString().lines()
 	} finally {
 		fclose(file)
@@ -80,9 +88,24 @@ internal fun replaceText(path: String, text: String) {
 	if (rename(temporary, path) != 0) throw FileException("Can't replace", path)
 }
 
+/**
+ * Runs [block] while holding an advisory lock on [directory], which excludes other checkers in
+ * this and other processes that take it.
+ */
+internal inline fun <T> withDirectoryLock(directory: String, block: () -> T): T {
+	val descriptor = open(directory, O_RDONLY or O_CLOEXEC)
+	if (descriptor < 0) throw FileException("Can't open", directory)
+	try {
+		if (flock(descriptor, LOCK_EX) != 0) throw FileException("Can't lock", directory)
+		return block()
+	} finally {
+		close(descriptor)
+	}
+}
+
 private fun write(path: String, mode: String, text: String) {
 	val bytes = text.encodeToByteArray()
-	val file = open(path, mode)
+	val file = openFile(path, mode)
 	val written = if (bytes.isEmpty()) 0 else bytes.usePinned {
 		fwrite(it.addressOf(0), 1u, bytes.size.convert(), file).toInt()
 	}
@@ -91,5 +114,5 @@ private fun write(path: String, mode: String, text: String) {
 	if (written != bytes.size || !closed) throw FileException("Can't write", path)
 }
 
-private fun open(path: String, mode: String): CPointer<FILE> =
+private fun openFile(path: String, mode: String): CPointer<FILE> =
 	fopen(path, mode) ?: throw FileException("Can't open", path)
