@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -51,10 +52,40 @@ kotlin {
 	iosSimulatorArm64()
 	iosX64()
 
+	// Native desktop targets
+	macosArm64()
+	linuxX64()
+	linuxArm64()
+	mingwX64()
+
+	@OptIn(ExperimentalKotlinGradlePluginApi::class)
+	applyDefaultHierarchyTemplate {
+		common {
+			// The JVM target already owns the name "desktop".
+			group("sharedDesktop") {
+				withJvm()
+				group("nativeDesktop") {
+					group("macos") { withMacos() }
+					group("linux") { withLinux() }
+					group("mingw") { withMingw() }
+				}
+			}
+		}
+	}
+
 	sourceSets {
 		commonMain.dependencies {
 			implementation(libs.kotlinx.coroutines.core)
-			implementation(libs.napier)
+			implementation(libs.kermit)
+		}
+
+		matching { it.name.startsWith("macos") || it.name.startsWith("linux") || it.name.startsWith("mingw") }.configureEach {
+			languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi")
+		}
+
+		commonTest.dependencies {
+			implementation(libs.kotlin.test)
+			implementation(libs.kotlinx.coroutines.test)
 		}
 
 		androidMain.dependencies {
@@ -71,9 +102,7 @@ kotlin {
 
 		getByName("desktopTest") {
 			dependencies {
-				implementation(libs.kotlin.test)
 				implementation(libs.kotlin.test.junit)
-				implementation(libs.kotlinx.coroutines.test)
 			}
 		}
 
@@ -101,7 +130,7 @@ mavenPublishing {
 
 	pom {
 		name.set("PlatformSpellChecker")
-		description.set("A Kotlin Multiplatform library providing spell checking functionality for Android, iOS, and Desktop platforms")
+		description.set("A Kotlin Multiplatform library providing spell checking functionality for Android, iOS, and Desktop (JVM and Kotlin/Native on macOS, Linux, and Windows)")
 		url.set("https://github.com/Darkrock-Studios/PlatformSpellCheckerKt")
 
 		licenses {

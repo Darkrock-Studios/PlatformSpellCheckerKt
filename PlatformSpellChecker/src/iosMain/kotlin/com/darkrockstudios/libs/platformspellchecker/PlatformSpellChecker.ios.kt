@@ -1,6 +1,5 @@
 package com.darkrockstudios.libs.platformspellchecker
 
-import io.github.aakira.napier.Napier
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
@@ -163,7 +162,7 @@ actual class PlatformSpellChecker(
 		try {
 			textChecker.ignoreWord(trimmed)
 		} catch (e: Exception) {
-			Napier.e("Error ignoring '$trimmed': ${e.message}", e)
+			log.e("Error ignoring word: ${e.message}", e)
 		}
 		// Mirror to the local set so isWordCorrect/checkWord (which check the
 		// spell-checker via range queries) see the ignore on the very next

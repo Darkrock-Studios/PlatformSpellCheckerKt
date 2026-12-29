@@ -5,7 +5,7 @@ import platform.Foundation.NSLocaleCountryCode
 import platform.Foundation.NSLocaleLanguageCode
 import platform.Foundation.localeIdentifier
 
-/** iOS-only convenience conversions between [SpLocale] and [NSLocale] (Apple platforms).
+/** Apple-only convenience conversions between [SpLocale] and [NSLocale] (Apple platforms).
  */
 fun SpLocale.toNSLocale(): NSLocale {
 	// Apple locale identifiers commonly use underscore separators like "en_US"

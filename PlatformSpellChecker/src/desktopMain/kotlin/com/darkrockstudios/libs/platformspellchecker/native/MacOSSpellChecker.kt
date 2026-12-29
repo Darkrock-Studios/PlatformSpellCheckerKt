@@ -1,7 +1,7 @@
 package com.darkrockstudios.libs.platformspellchecker.native
 
 import com.darkrockstudios.libs.platformspellchecker.macos.NSSpellCheckerWrapper
-import io.github.aakira.napier.Napier
+import com.darkrockstudios.libs.platformspellchecker.log
 import java.util.*
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
@@ -70,7 +70,7 @@ class MacOSSpellChecker private constructor(
 
 			return errors
 		} catch (e: Exception) {
-			Napier.e("Error checking text: ${e.message}", e)
+			log.e("Error checking text: ${e.message}", e)
 			return emptyList()
 		}
 	}
@@ -81,7 +81,7 @@ class MacOSSpellChecker private constructor(
 		return try {
 			spellChecker.getSuggestions(word.trim(), effectiveLanguage)
 		} catch (e: Exception) {
-			Napier.e("Error getting suggestions: ${e.message}", e)
+			log.e("Error getting suggestions: ${e.message}", e)
 			emptyList()
 		}
 	}
@@ -98,7 +98,7 @@ class MacOSSpellChecker private constructor(
 		return try {
 			spellChecker.isWordCorrect(cleanWord, effectiveLanguage)
 		} catch (e: Exception) {
-			Napier.e("Error checking word: ${e.message}", e)
+			log.e("Error checking word: ${e.message}", e)
 			true
 		}
 	}
@@ -109,7 +109,7 @@ class MacOSSpellChecker private constructor(
 		try {
 			spellChecker.learnWord(word.trim())
 		} catch (e: Exception) {
-			Napier.e("Error adding word to dictionary: ${e.message}", e)
+			log.e("Error adding word to dictionary: ${e.message}", e)
 		}
 	}
 
@@ -119,7 +119,7 @@ class MacOSSpellChecker private constructor(
 		try {
 			spellChecker.unlearnWord(word.trim())
 		} catch (e: Exception) {
-			Napier.e("Error removing word from dictionary: ${e.message}", e)
+			log.e("Error removing word from dictionary: ${e.message}", e)
 		}
 	}
 
@@ -132,7 +132,7 @@ class MacOSSpellChecker private constructor(
 			ignoredWords.add(cleanWord.lowercase())
 			spellChecker.ignoreWord(cleanWord)
 		} catch (e: Exception) {
-			Napier.e("Error ignoring word: ${e.message}", e)
+			log.e("Error ignoring word: ${e.message}", e)
 		}
 	}
 
@@ -140,7 +140,7 @@ class MacOSSpellChecker private constructor(
 		try {
 			spellChecker.close()
 		} catch (e: Exception) {
-			Napier.e("Error closing spell checker: ${e.message}", e)
+			log.e("Error closing spell checker: ${e.message}", e)
 		}
 	}
 
@@ -161,7 +161,7 @@ class MacOSSpellChecker private constructor(
 					wrapper.getSuggestions("warmup", null)
 					wrapper.checkSpelling("warmup", 0)
 				} catch (e: Exception) {
-					Napier.w("NSSpellChecker warmup failed (non-fatal): ${e.message}")
+					log.w("NSSpellChecker warmup failed (non-fatal): ${e.message}")
 				} finally {
 					warmupComplete.countDown()
 				}
@@ -180,7 +180,7 @@ class MacOSSpellChecker private constructor(
 			return try {
 				NSSpellCheckerWrapper.isLanguageSupported(languageTag)
 			} catch (e: Exception) {
-				Napier.e("Error checking language support: ${e.message}", e)
+				log.e("Error checking language support: ${e.message}", e)
 				false
 			}
 		}
@@ -208,7 +208,7 @@ class MacOSSpellChecker private constructor(
 
 				MacOSSpellChecker(languageTag, wrapper, effectiveLanguage)
 			} catch (e: Exception) {
-				Napier.e("Error creating macOS spell checker: ${e.message}", e)
+				log.e("Error creating macOS spell checker: ${e.message}", e)
 				null
 			}
 		}
@@ -229,7 +229,7 @@ class MacOSSpellChecker private constructor(
 
 				MacOSSpellChecker(languageTag, wrapper, effectiveLanguage = null)
 			} catch (e: Exception) {
-				Napier.e("Error creating default macOS spell checker: ${e.message}", e)
+				log.e("Error creating default macOS spell checker: ${e.message}", e)
 				null
 			}
 		}
@@ -243,7 +243,7 @@ class MacOSSpellChecker private constructor(
 			return try {
 				NSSpellCheckerWrapper.availableLanguages()
 			} catch (e: Exception) {
-				Napier.e("Error getting available languages: ${e.message}", e)
+				log.e("Error getting available languages: ${e.message}", e)
 				emptyList()
 			}
 		}

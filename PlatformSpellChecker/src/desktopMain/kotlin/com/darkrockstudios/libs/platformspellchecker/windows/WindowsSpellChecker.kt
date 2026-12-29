@@ -6,7 +6,7 @@ import com.sun.jna.platform.win32.COM.COMUtils
 import com.sun.jna.platform.win32.Ole32
 import com.sun.jna.platform.win32.WTypes
 import com.sun.jna.ptr.PointerByReference
-import io.github.aakira.napier.Napier
+import com.darkrockstudios.libs.platformspellchecker.log
 import java.util.*
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -116,7 +116,7 @@ class WindowsSpellChecker private constructor(
 	 */
 	override fun removeFromDictionary(word: String) {
 		check(!closed.get()) { "WindowsSpellChecker has been closed" }
-		Napier.w("removeFromDictionary is not supported by the Windows basic ISpellChecker API (word='$word')")
+		log.w("removeFromDictionary is not supported by the Windows basic ISpellChecker API")
 	}
 
 	/**

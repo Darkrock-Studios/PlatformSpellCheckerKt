@@ -8,7 +8,7 @@ import com.darkrockstudios.libs.platformspellchecker.windows.WindowsSpellChecker
  * Automatically detects the operating system and creates the appropriate
  * NativeSpellChecker implementation.
  */
-object NativeSpellCheckerFactory {
+actual object NativeSpellCheckerFactory {
 
 	/**
 	 * The detected operating system.
@@ -29,7 +29,7 @@ object NativeSpellCheckerFactory {
 	 *
 	 * @return true if a spell checker implementation exists for this OS
 	 */
-	fun isAvailable(): Boolean = when (currentOS) {
+	actual fun isAvailable(): Boolean = when (currentOS) {
 		OperatingSystem.WINDOWS -> true
 		OperatingSystem.MACOS -> true
 		OperatingSystem.LINUX -> LinuxSpellChecker.isAvailable()
@@ -42,7 +42,7 @@ object NativeSpellCheckerFactory {
 	 * @param languageTag BCP47 language tag (e.g., "en-US")
 	 * @return true if the language is supported
 	 */
-	fun isLanguageSupported(languageTag: String): Boolean = when (currentOS) {
+	actual fun isLanguageSupported(languageTag: String): Boolean = when (currentOS) {
 		OperatingSystem.WINDOWS -> WindowsSpellChecker.isLanguageSupported(languageTag)
 		OperatingSystem.MACOS -> MacOSSpellChecker.isLanguageSupported(languageTag)
 		OperatingSystem.LINUX -> LinuxSpellChecker.isLanguageSupported(languageTag)
@@ -54,7 +54,7 @@ object NativeSpellCheckerFactory {
 	 *
 	 * @return supported language tags; empty if the backend can't enumerate.
 	 */
-	fun supportedLanguages(): List<String> = when (currentOS) {
+	actual fun supportedLanguages(): List<String> = when (currentOS) {
 		OperatingSystem.WINDOWS -> WindowsSpellChecker.getSupportedLanguages()
 		OperatingSystem.MACOS -> MacOSSpellChecker.getAvailableLanguages()
 		OperatingSystem.LINUX -> LinuxSpellChecker.getAvailableLanguages()
@@ -67,7 +67,7 @@ object NativeSpellCheckerFactory {
 	 * @param languageTag BCP47 language tag (e.g., "en-US")
 	 * @return NativeSpellChecker instance, or null if creation failed
 	 */
-	fun create(languageTag: String): NativeSpellChecker? = when (currentOS) {
+	actual fun create(languageTag: String): NativeSpellChecker? = when (currentOS) {
 		OperatingSystem.WINDOWS -> WindowsSpellChecker.create(languageTag)
 		OperatingSystem.MACOS -> MacOSSpellChecker.create(languageTag)
 		OperatingSystem.LINUX -> LinuxSpellChecker.create(languageTag)
@@ -79,7 +79,7 @@ object NativeSpellCheckerFactory {
 	 *
 	 * @return NativeSpellChecker instance, or null if creation failed
 	 */
-	fun createDefault(): NativeSpellChecker? = when (currentOS) {
+	actual fun createDefault(): NativeSpellChecker? = when (currentOS) {
 		OperatingSystem.WINDOWS -> WindowsSpellChecker.createDefault()
 		OperatingSystem.MACOS -> MacOSSpellChecker.createDefault()
 		OperatingSystem.LINUX -> LinuxSpellChecker.createDefault()

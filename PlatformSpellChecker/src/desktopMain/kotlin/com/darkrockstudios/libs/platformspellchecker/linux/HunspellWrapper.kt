@@ -3,7 +3,7 @@ package com.darkrockstudios.libs.platformspellchecker.linux
 import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.ptr.PointerByReference
-import io.github.aakira.napier.Napier
+import com.darkrockstudios.libs.platformspellchecker.log
 import java.io.File
 import java.nio.charset.Charset
 import java.nio.file.AtomicMoveNotSupportedException
@@ -111,11 +111,11 @@ class HunspellWrapper private constructor(
 			// Persist to user dictionary file
 			userDictionaryPath?.let { dictFile ->
 				try {
-					dictFile.parentFile?.mkdirs()
-					dictFile.appendText("$word\n")
-					Napier.d("Added '$word' to user dictionary: $dictFile")
+					dictFile.parentFile.mkdirs()
+					withDirectoryLock(dictFile.parentFile) { dictFile.appendText("$word\n") }
+					log.d("Added a word to user dictionary: $dictFile")
 				} catch (e: Exception) {
-					Napier.e("Failed to write to user dictionary: ${e.message}", e)
+					log.e("Failed to write to user dictionary: ${e.message}", e)
 				}
 			}
 		}
@@ -154,28 +154,30 @@ class HunspellWrapper private constructor(
 			userDictionaryPath?.let { dictFile ->
 				if (!dictFile.exists()) return@let
 				try {
-					val target = word.trim()
-					val remaining = dictFile.readLines()
-						.filter { !it.trim().equals(target, ignoreCase = true) }
-					val newContent = if (remaining.isEmpty()) "" else remaining.joinToString("\n") + "\n"
-					// Write to a sibling temp file and atomically rename. On POSIX
-					// (rename(2)) this is atomic, so a crash mid-write leaves the
-					// original file intact instead of truncated/empty.
-					val tmp = File(dictFile.parentFile, "${dictFile.name}.tmp")
-					tmp.writeText(newContent)
-					try {
-						Files.move(
-							tmp.toPath(),
-							dictFile.toPath(),
-							StandardCopyOption.ATOMIC_MOVE,
-							StandardCopyOption.REPLACE_EXISTING,
-						)
-					} catch (_: AtomicMoveNotSupportedException) {
-						Files.move(tmp.toPath(), dictFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+					withDirectoryLock(dictFile.parentFile) {
+						val target = word.trim()
+						val remaining = dictFile.readLines()
+							.filter { !it.trim().equals(target, ignoreCase = true) }
+						val newContent = if (remaining.isEmpty()) "" else remaining.joinToString("\n") + "\n"
+						// Write to a sibling temp file and atomically rename. On POSIX
+						// (rename(2)) this is atomic, so a crash mid-write leaves the
+						// original file intact instead of truncated/empty.
+						val tmp = File(dictFile.parentFile, "${dictFile.name}.tmp")
+						tmp.writeText(newContent)
+						try {
+							Files.move(
+								tmp.toPath(),
+								dictFile.toPath(),
+								StandardCopyOption.ATOMIC_MOVE,
+								StandardCopyOption.REPLACE_EXISTING,
+							)
+						} catch (_: AtomicMoveNotSupportedException) {
+							Files.move(tmp.toPath(), dictFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+						}
 					}
-					Napier.d("Removed '$word' from user dictionary: $dictFile")
+					log.d("Removed a word from user dictionary: $dictFile")
 				} catch (e: Exception) {
-					Napier.e("Failed to rewrite user dictionary: ${e.message}", e)
+					log.e("Failed to rewrite user dictionary: ${e.message}", e)
 				}
 			}
 		}
@@ -318,22 +320,22 @@ class HunspellWrapper private constructor(
 		internal fun create(languageTag: String, dicPath: String?): HunspellWrapper? {
 			val library = HunspellLibrary.load()
 			if (library == null) {
-				Napier.e("Failed to load Hunspell library")
+				log.e("Failed to load Hunspell library")
 				return null
 			}
 
 			val dictFiles = findDictionaryFiles(languageTag, dicPath)
 			if (dictFiles == null) {
-				Napier.e("No dictionary files found for language: $languageTag")
+				log.e("No dictionary files found for language: $languageTag")
 				return null
 			}
 
 			val (affPath, dicPath) = dictFiles
-			Napier.d("Creating Hunspell with aff=$affPath, dic=$dicPath")
+			log.d("Creating Hunspell with aff=$affPath, dic=$dicPath")
 
 			val handle = library.Hunspell_create(affPath, dicPath)
 			if (handle == null || handle == Pointer.NULL) {
-				Napier.e("Hunspell_create failed for $languageTag")
+				log.e("Hunspell_create failed for $languageTag")
 				return null
 			}
 
@@ -342,7 +344,7 @@ class HunspellWrapper private constructor(
 			val encoding = try {
 				if (encodingStr != null) Charset.forName(encodingStr) else Charsets.UTF_8
 			} catch (e: Exception) {
-				Napier.w("Unknown encoding $encodingStr, using UTF-8")
+				log.w("Unknown encoding $encodingStr, using UTF-8")
 				Charsets.UTF_8
 			}
 
@@ -395,9 +397,9 @@ class HunspellWrapper private constructor(
 						.forEach { word ->
 							library.Hunspell_add(handle, word)
 						}
-					Napier.d("Loaded user dictionary from: $dictFile")
+					log.d("Loaded user dictionary from: $dictFile")
 				} catch (e: Exception) {
-					Napier.e("Failed to load user dictionary: ${e.message}", e)
+					log.e("Failed to load user dictionary: ${e.message}", e)
 				}
 			}
 		}

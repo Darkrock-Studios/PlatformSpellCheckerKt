@@ -2,7 +2,7 @@ package com.darkrockstudios.libs.platformspellchecker.native
 
 import com.darkrockstudios.libs.platformspellchecker.linux.HunspellLibrary
 import com.darkrockstudios.libs.platformspellchecker.linux.HunspellWrapper
-import io.github.aakira.napier.Napier
+import com.darkrockstudios.libs.platformspellchecker.log
 
 /**
  * Linux implementation of NativeSpellChecker using Hunspell.
@@ -91,7 +91,7 @@ class LinuxSpellChecker private constructor(
 		try {
 			hunspell.close()
 		} catch (e: Exception) {
-			Napier.e("Error closing Hunspell: ${e.message}", e)
+			log.e("Error closing Hunspell: ${e.message}", e)
 		}
 	}
 
@@ -124,7 +124,7 @@ class LinuxSpellChecker private constructor(
 				val wrapper = HunspellWrapper.create(languageTag) ?: return null
 				LinuxSpellChecker(languageTag, wrapper)
 			} catch (e: Exception) {
-				Napier.e("Error creating Linux spell checker: ${e.message}", e)
+				log.e("Error creating Linux spell checker: ${e.message}", e)
 				null
 			}
 		}
@@ -139,7 +139,7 @@ class LinuxSpellChecker private constructor(
 				val wrapper = HunspellWrapper.createDefault() ?: return null
 				LinuxSpellChecker(wrapper.languageTag, wrapper)
 			} catch (e: Exception) {
-				Napier.e("Error creating default Linux spell checker: ${e.message}", e)
+				log.e("Error creating default Linux spell checker: ${e.message}", e)
 				null
 			}
 		}

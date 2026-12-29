@@ -3,7 +3,6 @@ package com.darkrockstudios.libs.platformspellchecker
 import android.content.Context
 import android.os.Build
 import android.view.textservice.*
-import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -135,7 +134,7 @@ actual class PlatformSpellChecker(
 	private inline fun <T> parsedOrFallback(fallback: T, block: () -> T): T = try {
 		block()
 	} catch (e: Exception) {
-		Napier.w("Spell-checker provider returned malformed results", e)
+		log.w("Spell-checker provider returned malformed results", e)
 		fallback
 	}
 
@@ -206,14 +205,14 @@ actual class PlatformSpellChecker(
 		// WRITE_USER_DICTIONARY permission as of API 23, so System falls back
 		// to app-local persistence regardless of caller intent.
 		if (scope == DictionaryScope.System) {
-			Napier.w("DictionaryScope.System is not supported on Android; falling back to AppLocal")
+			log.w("DictionaryScope.System is not supported on Android; falling back to AppLocal")
 		}
 		userDict.add(word)
 	}
 
 	actual suspend fun removeFromDictionary(word: String, scope: DictionaryScope) {
 		if (scope == DictionaryScope.System) {
-			Napier.w("DictionaryScope.System is not supported on Android; falling back to AppLocal")
+			log.w("DictionaryScope.System is not supported on Android; falling back to AppLocal")
 		}
 		userDict.remove(word)
 	}
@@ -240,12 +239,12 @@ actual class PlatformSpellChecker(
 	): T = try {
 		withTimeout(operationTimeout) { block() }
 	} catch (_: TimeoutCancellationException) {
-		Napier.w("$operation('$input') timed out after $operationTimeout — spell-checker provider did not respond")
+		log.w("$operation (${input.length} chars) timed out after $operationTimeout: spell-checker provider did not respond")
 		fallback
 	} catch (e: CancellationException) {
 		throw e
 	} catch (e: Exception) {
-		Napier.w("$operation('$input') failed — spell-checker provider unavailable", e)
+		log.w("$operation (${input.length} chars) failed: spell-checker provider unavailable", e)
 		fallback
 	}
 
