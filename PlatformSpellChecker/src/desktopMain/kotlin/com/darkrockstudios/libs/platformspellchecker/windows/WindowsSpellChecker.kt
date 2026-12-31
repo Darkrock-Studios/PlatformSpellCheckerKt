@@ -2,6 +2,7 @@ package com.darkrockstudios.libs.platformspellchecker.windows
 
 import com.darkrockstudios.libs.platformspellchecker.native.NativeSpellChecker
 import com.darkrockstudios.libs.platformspellchecker.native.SpellingError
+import com.sun.jna.Function
 import com.sun.jna.platform.win32.COM.COMUtils
 import com.sun.jna.platform.win32.Ole32
 import com.sun.jna.platform.win32.WTypes
@@ -150,14 +151,8 @@ class WindowsSpellChecker private constructor(
 			}
 
 			try {
-				// Initialize COM if not already done
 				if (!comInitialized.get()) {
-					val hr = Ole32.INSTANCE.CoInitializeEx(null, Ole32.COINIT_MULTITHREADED)
-					// S_OK or S_FALSE (already initialized) are both acceptable
-					val hrValue = hr.toLong().toInt()
-					if (hrValue != 0 && hrValue != 1) {
-						return null
-					}
+					if (!startMultithreadedApartment()) return null
 					comInitialized.set(true)
 				}
 
@@ -180,6 +175,19 @@ class WindowsSpellChecker private constructor(
 			} catch (e: Exception) {
 				return null
 			}
+		}
+
+		/**
+		 * Keeps COM's multithreaded apartment alive for the life of the process, so any thread can use COM.
+		 *
+		 * CoInitializeEx would instead put the calling thread in that apartment. The caller may be the UI
+		 * thread, and a window that supports drag and drop needs it in a single threaded one.
+		 */
+		internal fun startMultithreadedApartment(): Boolean {
+			val cookie = PointerByReference()
+			val hr = Function.getFunction("ole32", "CoIncrementMTAUsage", Function.ALT_CONVENTION)
+				.invokeInt(arrayOf(cookie))
+			return hr >= 0
 		}
 
 		/**
