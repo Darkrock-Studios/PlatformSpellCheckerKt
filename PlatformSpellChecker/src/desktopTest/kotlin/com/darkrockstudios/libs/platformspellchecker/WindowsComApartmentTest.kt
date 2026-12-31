@@ -28,10 +28,10 @@ class WindowsComApartmentTest {
 	}
 
 	@Test
-	fun `languages are listed from a UI thread`() = onNewThread {
+	fun `the factory works from a UI thread`() = onNewThread {
 		assertEquals(S_OK, enterSingleThreadedApartment())
 		try {
-			assertTrue(WindowsSpellChecker.getSupportedLanguages().isNotEmpty())
+			assertTrue(WindowsSpellChecker.createFactory()!!.getSupportedLanguages().isNotEmpty())
 		} finally {
 			Ole32.INSTANCE.CoUninitialize()
 		}

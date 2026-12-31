@@ -150,6 +150,12 @@ class WindowsSpellChecker private constructor(
 				return factory
 			}
 
+			factory = createFactory()
+			return factory
+		}
+
+		/** Creates a factory without caching it. */
+		internal fun createFactory(): ISpellCheckerFactory? {
 			try {
 				if (!comInitialized.get()) {
 					if (!startMultithreadedApartment()) return null
@@ -170,8 +176,7 @@ class WindowsSpellChecker private constructor(
 					return null
 				}
 
-				factory = ISpellCheckerFactory(ppFactory.value)
-				return factory
+				return ISpellCheckerFactory(ppFactory.value)
 			} catch (e: Exception) {
 				return null
 			}
