@@ -2,6 +2,7 @@ package com.darkrockstudios.libs.platformspellchecker.windows
 
 import com.darkrockstudios.libs.platformspellchecker.native.NativeSpellChecker
 import com.darkrockstudios.libs.platformspellchecker.native.SpellingError
+import com.sun.jna.Function
 import com.sun.jna.platform.win32.COM.COMUtils
 import com.sun.jna.platform.win32.Ole32
 import com.sun.jna.platform.win32.WTypes
@@ -9,6 +10,7 @@ import com.sun.jna.ptr.PointerByReference
 import com.darkrockstudios.libs.platformspellchecker.log
 import java.util.*
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 
 /**
  * High-level wrapper for the Windows Spell Checking API.
@@ -149,15 +151,24 @@ class WindowsSpellChecker private constructor(
 				return factory
 			}
 
+			factory = createFactory()
+			return factory
+		}
+
+		/**
+		 * Creates a factory without caching it, on a thread that has no apartment of its own. One made on
+		 * a single threaded caller, such as the UI thread, would only work there.
+		 */
+		internal fun createFactory(): ISpellCheckerFactory? {
+			var created: ISpellCheckerFactory? = null
+			thread(name = "spell-checker-init") { created = createFactoryOnThisThread() }.join()
+			return created
+		}
+
+		private fun createFactoryOnThisThread(): ISpellCheckerFactory? {
 			try {
-				// Initialize COM if not already done
 				if (!comInitialized.get()) {
-					val hr = Ole32.INSTANCE.CoInitializeEx(null, Ole32.COINIT_MULTITHREADED)
-					// S_OK or S_FALSE (already initialized) are both acceptable
-					val hrValue = hr.toLong().toInt()
-					if (hrValue != 0 && hrValue != 1) {
-						return null
-					}
+					if (!startMultithreadedApartment()) return null
 					comInitialized.set(true)
 				}
 
@@ -175,11 +186,23 @@ class WindowsSpellChecker private constructor(
 					return null
 				}
 
-				factory = ISpellCheckerFactory(ppFactory.value)
-				return factory
+				return ISpellCheckerFactory(ppFactory.value)
 			} catch (e: Exception) {
 				return null
 			}
+		}
+
+		/**
+		 * Keeps COM's multithreaded apartment alive for the life of the process, so any thread can use COM.
+		 *
+		 * CoInitializeEx would instead put the calling thread in that apartment. The caller may be the UI
+		 * thread, and a window that supports drag and drop needs it in a single threaded one.
+		 */
+		internal fun startMultithreadedApartment(): Boolean {
+			val cookie = PointerByReference()
+			val hr = Function.getFunction("ole32", "CoIncrementMTAUsage", Function.ALT_CONVENTION)
+				.invokeInt(arrayOf(cookie))
+			return hr >= 0
 		}
 
 		/**
