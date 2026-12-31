@@ -10,6 +10,7 @@ import com.sun.jna.ptr.PointerByReference
 import com.darkrockstudios.libs.platformspellchecker.log
 import java.util.*
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 
 /**
  * High-level wrapper for the Windows Spell Checking API.
@@ -154,8 +155,17 @@ class WindowsSpellChecker private constructor(
 			return factory
 		}
 
-		/** Creates a factory without caching it. */
+		/**
+		 * Creates a factory without caching it, on a thread that has no apartment of its own. One made on
+		 * a single threaded caller, such as the UI thread, would only work there.
+		 */
 		internal fun createFactory(): ISpellCheckerFactory? {
+			var created: ISpellCheckerFactory? = null
+			thread(name = "spell-checker-init") { created = createFactoryOnThisThread() }.join()
+			return created
+		}
+
+		private fun createFactoryOnThisThread(): ISpellCheckerFactory? {
 			try {
 				if (!comInitialized.get()) {
 					if (!startMultithreadedApartment()) return null

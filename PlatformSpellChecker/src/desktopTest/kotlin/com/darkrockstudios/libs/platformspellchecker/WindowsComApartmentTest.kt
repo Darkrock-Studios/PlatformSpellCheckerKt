@@ -1,5 +1,6 @@
 package com.darkrockstudios.libs.platformspellchecker
 
+import com.darkrockstudios.libs.platformspellchecker.windows.ISpellCheckerFactory
 import com.darkrockstudios.libs.platformspellchecker.windows.WindowsSpellChecker
 import com.sun.jna.platform.win32.Ole32
 import org.junit.Assume.assumeTrue
@@ -28,13 +29,19 @@ class WindowsComApartmentTest {
 	}
 
 	@Test
-	fun `the factory works from a UI thread`() = onNewThread {
-		assertEquals(S_OK, enterSingleThreadedApartment())
-		try {
-			assertTrue(WindowsSpellChecker.createFactory()!!.getSupportedLanguages().isNotEmpty())
-		} finally {
-			Ole32.INSTANCE.CoUninitialize()
+	fun `a factory made on a UI thread works there and on other threads`() {
+		var factory: ISpellCheckerFactory? = null
+		onNewThread {
+			assertEquals(S_OK, enterSingleThreadedApartment())
+			try {
+				factory = WindowsSpellChecker.createFactory()
+				assertTrue(factory!!.getSupportedLanguages().isNotEmpty())
+			} finally {
+				Ole32.INSTANCE.CoUninitialize()
+			}
 		}
+
+		onNewThread { assertTrue(factory!!.getSupportedLanguages().isNotEmpty()) }
 	}
 
 	private fun enterSingleThreadedApartment(): Int =
